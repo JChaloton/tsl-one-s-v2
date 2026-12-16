@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSL-ONE-S V2: cuts from the originals</title>
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --ink:#1d1d1b; --mut:#6b6b66; --line:#dcdcd6; --acc:#1f5fbf; --ok:#2e7d32; --warn:#b26a00; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:3; background:var(--card); border-bottom:1px solid var(--line); padding:8px 14px;
+           display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  header h1 { font-size:15px; margin:0 8px 0 0; }
+  label.f { color:var(--mut); font-size:12px; display:flex; gap:4px; align-items:center; }
+  select, input[type=text] { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .prog { margin-left:auto; color:var(--mut); font-variant-numeric:tabular-nums; }
+  main { padding:10px 14px 14px; max-width:1500px; margin:0 auto; }
+  .stale { background:var(--bad); color:#fff; padding:10px 14px; font-weight:600; display:none; }
+  .info { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:baseline; margin-bottom:8px; }
+  .info .id { font-size:16px; font-weight:600; word-break:break-all; }
+  .flagbox { border-left:4px solid var(--warn); background:#fdf7ec; padding:4px 10px; margin:3px 0; font-size:13px; }
+  .flagbox.p1 { border-color:var(--bad); background:#fbeaea; }
+  .grid { display:grid; grid-template-columns: 1.5fr 1fr; gap:12px; align-items:start; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px; }
+  .card.main { border:2px solid var(--acc); }
+  video { width:100%; display:block; border-radius:6px; background:#000; object-fit:contain; }
+  .main video { height:clamp(220px, 40vh, 420px); }
+  .cand video { height:clamp(120px, 20vh, 200px); }
+  canvas { width:100%; height:130px; display:block; margin-top:6px; cursor:crosshair; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .cands { display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap:10px; margin-top:12px; }
+  .cand { cursor:pointer; }
+  .cand:hover { border-color:var(--acc); }
+  .cand.chosen { border:2px solid var(--ok); }
+  .cap { font-size:12px; color:var(--mut); margin-top:4px; }
+  .cap b { color:var(--ink); font-size:13px; }
+  .tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:9px; background:#eef2fb; color:var(--acc); margin:1px 3px 1px 0; }
+  .tag.sp { background:#e8f3ea; color:var(--ok); }
+  .tag.ex { background:#f4efe6; color:var(--warn); }
+  .key { display:inline-block; min-width:18px; text-align:center; font-size:11px; border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-right:4px; color:var(--mut); }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center; }
+  button { font:inherit; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.bad { color:var(--bad); }
+  .muted { color:var(--mut); font-size:12px; }
+  .stat { font-variant-numeric:tabular-nums; }
+  .ok { color:var(--ok); font-weight:600; } .no { color:var(--bad); font-weight:600; }
+  .toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#1d1d1b; color:#fff; padding:6px 14px; border-radius:8px; opacity:0; transition:opacity .2s; z-index:9; }
+  .toast.on { opacity:.92; }
+  .empty { padding:60px; text-align:center; color:var(--mut); }
+  .sg { display:grid; grid-template-columns: 260px 1fr; gap:12px; margin-bottom:12px; }
+  .thumbs { display:flex; flex-wrap:wrap; gap:6px; }
+  .thumbs img { height:150px; border-radius:6px; border:1px solid var(--line); }
+  table.kv td { padding:1px 8px 1px 0; vertical-align:top; }
+</style>
+</head>
+<body>
+<div class="stale" id="stale"></div>
+<header>
+  <h1>Cuts from the originals</h1>
+  <label class="f">Reviewer <input type="text" id="who" size="10"></label>
+  <label class="f">View <select id="view"><option value="slots">Signs</option><option value="signers">Signers of files</option></select></label>
+  <label class="f">School <select id="fschool"></select></label>
+  <label class="f">Priority <select id="fprio"><option value="">all</option><option>1</option><option>2</option><option>3</option></select></label>
+  <label class="f"><input type="checkbox" id="fopen" checked> only undecided</label>
+  <a class="muted" href="/">label review</a>
+  <span class="prog" id="prog"></span>
+</header>
+<main id="main"><div class="empty">Loading…</div></main>
+<div class="toast" id="toast"></div>
+<script>
+const PAGE = '__PAGE_VERSION__';
+let D = null, list = [], pos = 0, cur = null, st = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m, ms=1800) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
+function stale(m) { const s = $('stale'); s.textContent = m; s.style.display = 'block'; }
+$('who').value = localStorage.getItem('rv_who') || '';
+$('who').onchange = () => localStorage.setItem('rv_who', $('who').value.trim());
+for (const id of ['view', 'fschool', 'fprio']) { const v = localStorage.getItem('ro_' + id); if (v !== null) $(id).dataset.want = v; }
+$('fopen').checked = localStorage.getItem('ro_fopen') !== '0';
+
+async function load() {
+  const r = await fetch('/api/raw/items', {cache:'no-store'});
+  D = await r.json();
+  if (D.page !== PAGE) stale('This page is out of date. Reload (Ctrl+Shift+R).');
+  const schools = [...new Set(D.items.map(i => i.school).concat(D.signer_groups.map(g => g.school)))].sort();
+  $('fschool').innerHTML = '<option value="">all</option>' + schools.map(s => `<option>${esc(s)}</option>`).join('');
+  for (const id of ['view', 'fschool', 'fprio']) if ($(id).dataset.want !== undefined) { $(id).value = $(id).dataset.want; delete $(id).dataset.want; }
+  refilter();
+}
+function gname(cat, g) { const x = (D.glossbook[cat] || []).find(r => r[0] === g); return x ? `${x[1]} · ${x[2]}` : ''; }
+function refilter(keep) {
+  for (const id of ['view', 'fschool', 'fprio']) localStorage.setItem('ro_' + id, $(id).value);
+  localStorage.setItem('ro_fopen', $('fopen').checked ? '1' : '0');
+  if ($('view').value === 'signers') return showSigners();
+  const s = $('fschool').value, p = $('fprio').value, open = $('fopen').checked;
+  const keepId = keep && cur ? cur.id : null;
+  list = D.items.filter(i => (!s || i.school === s) && (!p || String(i.priority) === p) && (!open || !D.decisions[i.id] || i.id === keepId))
+               .sort((a, b) => a.priority - b.priority || a.rid.localeCompare(b.rid) || a.a0 - b.a0);
+  pos = keepId ? Math.max(0, list.findIndex(i => i.id === keepId)) : 0;
+  const done = D.items.filter(i => D.decisions[i.id]).length;
+  $('prog').textContent = `${done} / ${D.items.length} decided · ${list.length} in this list`;
+  show();
+}
+for (const id of ['view', 'fschool', 'fprio', 'fopen']) $(id).onchange = () => refilter();
+
+// ---------------------------------------------------------------- one sign
+function show() {
+  cur = list[pos];
+  if (!cur) { $('main').innerHTML = '<div class="empty">Nothing to review with these filters.</div>'; return; }
+  const it = cur, dec = D.decisions[it.id];
+  st = { s: it.start_f ?? it.win[0], e: it.end_f ?? Math.min(it.win[1] - 1, it.win[0] + 30), choice: '', seen: new Set(), heard: false, play: null };
+  if (dec && dec.start_f !== '') { st.s = +dec.start_f; st.e = +dec.end_f; }
+  const reasons = it.reasons.map(r => `<div class="flagbox ${it.priority === 1 ? 'p1' : ''}">${esc(r)}</div>`).join('');
+  const heard = it.heard.map(w => `${w.t0.toFixed(1)}s ${esc(w.text || '(no word)')}${w.gid ? ' → ' + w.gid : ''}`).join(' · ');
+  $('main').innerHTML = `
+  <div class="info"><span class="id">${esc(it.rid)}</span><span>signer <b>${esc(it.signer || '?')}</b></span>
+    <span>category <b>${esc(it.cat)}</b></span><span>priority ${it.priority}</span>
+    ${it.retake ? `<span class="tag ex">${esc(it.retake)}${it.replaced_by ? ' → ' + esc(it.replaced_by) : ''}</span>` : ''}
+    ${dec ? `<span class="ok">decided: ${esc(dec.choice)} ${esc(gname(it.cat, dec.choice))} (${esc(dec.reviewer)}, ${esc(dec.time)})</span>` : ''}</div>
+  ${reasons}
+  <div class="grid">
+    <div class="card main">
+      <video id="vid" controls preload="auto" src="/raw/preview.mp4?slot=${encodeURIComponent(it.id)}"></video>
+      <canvas id="tl" width="1200" height="130"></canvas>
+      <div class="muted" id="fr"></div>
+      <div class="actions">
+        <button id="bann"><span class="key">A</span>Play from the announcement</button>
+        <button id="bcut"><span class="key">Space</span>Play the cut</button>
+        <button class="small" id="bin"><span class="key">[</span>in here</button>
+        <button class="small" id="bout"><span class="key">]</span>out here</button>
+        <span class="muted"><span class="key">,</span><span class="key">.</span> one frame</span>
+      </div>
+      <div class="muted">Heard in this window: ${heard || '—'}</div>
+    </div>
+    <div class="card">
+      <table class="kv">
+        <tr><td class="muted">Spoken</td><td><b>${esc(it.text || '(nothing heard)')}</b></td></tr>
+        <tr><td class="muted">Other camera</td><td>${esc(it.b.state)} ${esc(it.b.gid)} ${esc(gname(it.cat, it.b.gid))}</td></tr>
+        <tr><td class="muted">Existing clip</td><td>${it.d ? `${esc(it.d.clip)}: ${esc(it.d.label)} ${esc(gname(it.cat, it.d.label))} (${esc(it.d.status)}, overlap ${esc(it.d.iou)})` : '—'}</td></tr>
+        <tr><td class="muted">Watched</td><td id="wst"></td></tr>
+      </table>
+      <div class="actions">
+        <label class="f">Other gloss <select id="other"><option value="">…</option>${(D.glossbook[it.cat] || []).map(g => `<option value="${g[0]}">${g[0]} ${esc(g[1])} · ${esc(g[2])}</option>`).join('')}</select></label>
+      </div>
+      <div class="actions">
+        <button class="bad" id="bj"><span class="key">J</span>Not a sign</button>
+        <button class="bad" id="bs"><span class="key">M</span>Several signs</button>
+        <button id="bu"><span class="key">U</span>Unsure</button>
+        ${it.retake === 'first take' ? '<button class="bad" id="bw"><span class="key">W</span>Wrong sign (retake used)</button>' : ''}
+        <button class="bad" id="bn"><span class="key">N</span>Not this signer</button>
+      </div>
+      <div class="actions"><input type="text" id="note" placeholder="note (optional)" style="flex:1">
+        <button class="primary" id="bsave" disabled><span class="key">Enter</span>Save</button></div>
+      <div class="actions"><button id="bprev"><span class="key">←</span>Back</button><button id="bnext"><span class="key">→</span>Skip</button></div>
+    </div>
+  </div>
+  <div class="cands">${it.cands.map((c, k) => `
+    <div class="card cand" data-g="${c.gid}">
+      ${c.ref ? `<video muted loop autoplay playsinline preload="auto" src="/video/${encodeURIComponent(c.ref)}.mp4"></video>` : '<div class="empty" style="height:clamp(120px, 20vh, 200px);padding:0;display:flex;align-items:center;justify-content:center">no reference clip</div>'}
+      <div class="cap"><span class="key">${k + 1}</span><b>${c.gid} ${esc(c.gloss)}</b><br>${c.tags.map(t => `<span class="tag ${t.startsWith('spoken') ? 'sp' : t.startsWith('existing') ? 'ex' : ''}">${esc(t)}</span>`).join('')}
+      ${c.ref ? `<br><span class="muted">reference: ${esc(c.ref)}</span>` : ''}</div>
+    </div>`).join('')}</div>`;
+  const v = $('vid');
+  v.onerror = async () => { const r = await fetch(v.src); stale('Preview refused: ' + await r.text()); };
+  v.ontimeupdate = tick;
+  if ('requestVideoFrameCallback' in v) { const cb = (n, m) => { tick(m.mediaTime); v.requestVideoFrameCallback(cb); }; v.requestVideoFrameCallback(cb); }
+  $('tl').onmousedown = tlDown;
+  $('bann').onclick = playAnn; $('bcut').onclick = playCut;
+  $('bin').onclick = () => setIn(); $('bout').onclick = () => setOut();
+  $('bj').onclick = () => choose('junk'); $('bs').onclick = () => choose('several'); $('bu').onclick = () => choose('unsure');
+  $('bn').onclick = () => choose('not_signer'); if ($('bw')) $('bw').onclick = () => choose('wrong_sign');
+  $('other').onchange = e => e.target.value && choose(e.target.value);
+  $('bsave').onclick = save; $('bprev').onclick = () => go(-1); $('bnext').onclick = () => go(1);
+  document.querySelectorAll('.cand').forEach(el => el.onclick = () => choose(el.dataset.g));
+  if (dec) choose(dec.choice);
+  draw(); status();
+}
+const fr = t => cur.a0 + Math.round(t * cur.fps);          // frame of the original at preview time t
+const tm = f => (f - cur.a0) / cur.fps + 0.5 / cur.fps;
+function tick(t) {
+  const v = $('vid'); if (!v) return;
+  t = typeof t === 'number' ? t : v.currentTime;
+  const f = fr(t);
+  if (!v.paused) {
+    if (f >= st.s && f <= st.e) st.seen.add(f);
+    const ws = cur.word_start - cur.a0 / cur.fps, we = cur.word_end - cur.a0 / cur.fps;
+    if (!v.muted && v.volume > 0 && t >= we - 0.05 && (st.annFrom ?? 1e9) <= ws + 0.05) st.heard = true;
+    if (st.play === 'cut' && f > st.e) { v.pause(); st.play = null; }
+  }
+  $('fr').textContent = `frame ${f} · cut ${st.s}–${st.e} (${st.e - st.s + 1} frames) · window ${cur.a0}–${cur.b0 - 1}`;
+  draw(f); status();
+}
+function playAnn() { const v = $('vid'); v.currentTime = 0; st.annFrom = 0; v.muted = false; st.play = 'ann'; v.play(); }
+function playCut() { const v = $('vid'); v.currentTime = tm(st.s); st.annFrom = null; st.play = 'cut'; v.play(); }
+function setIn(f) { f = f ?? fr($('vid').currentTime); if (f < st.e) { st.s = Math.max(cur.a0, f); st.seen.clear(); draw(); status(); } }
+function setOut(f) { f = f ?? fr($('vid').currentTime); if (f > st.s) { st.e = Math.min(cur.b0 - 1, f); st.seen.clear(); draw(); status(); } }
+function viewed() { const n = st.e - st.s + 1; let k = 0; st.seen.forEach(f => { if (f >= st.s && f <= st.e) k++; }); return k / n; }
+function needsCut(c) { return !!(D.glossbook[cur.cat] || []).find(g => g[0] === c); }
+function status() {
+  const w = viewed(), hasA = !!cur.text || cur.heard.length;
+  $('wst').innerHTML = `cut <span class="${w >= .7 ? 'ok' : 'no'}">${Math.round(w * 100)}%</span> · announcement <span class="${st.heard ? 'ok' : 'no'}">${st.heard ? 'heard' : 'not heard yet'}</span>`;
+  const okc = st.choice && (!needsCut(st.choice) || w >= .7) && (st.heard || !hasA);
+  $('bsave').disabled = !okc;
+  $('bsave').title = okc ? '' : 'choose a label, play from the announcement (A) and watch the cut (Space)';
+}
+function choose(c) {
+  st.choice = c;
+  document.querySelectorAll('.cand').forEach(el => el.classList.toggle('chosen', el.dataset.g === c));
+  if ($('other')) $('other').value = (D.glossbook[cur.cat] || []).find(g => g[0] === c) && !cur.cands.find(x => x.gid === c) ? c : '';
+  toast(needsCut(c) ? `${c} ${gname(cur.cat, c)}` : c); status();
+}
+// timeline: hand height (grey), heard words (blue), window (light), alternatives (striped), cut (green), playhead (red)
+let drag = null;
+function X(f) { const c = $('tl'); return (f - cur.a0) / (cur.b0 - cur.a0) * c.width; }
+function F(x) { const c = $('tl'); return Math.round(cur.a0 + x / c.width * (cur.b0 - cur.a0)); }
+function draw(ph) {
+  const c = $('tl'); if (!c) return; const g = c.getContext('2d'); const W = c.width, Hh = c.height;
+  g.clearRect(0, 0, W, Hh);
+  g.fillStyle = '#f2f4f8'; g.fillRect(X(cur.win[0]), 0, X(cur.win[1]) - X(cur.win[0]), Hh);
+  for (const w of cur.heard) { const a = X(w.t0 * cur.fps), b = X(w.t1 * cur.fps);
+    g.fillStyle = w.gid ? '#cfdcf5' : '#e8e8e4'; g.fillRect(a, 0, Math.max(2, b - a), 22);
+    g.fillStyle = '#1f3f7f'; g.font = '12px system-ui'; g.fillText((w.text || '·') + (w.gid ? ' ' + w.gid : ''), a + 2, 15); }
+  for (const r of cur.alt) { g.fillStyle = 'rgba(178,106,0,.18)'; g.fillRect(X(r[0]), 24, X(r[1]) - X(r[0]), Hh - 24); }
+  g.fillStyle = 'rgba(46,125,50,.25)'; g.fillRect(X(st.s), 24, X(st.e + 1) - X(st.s), Hh - 24);
+  g.fillStyle = '#2e7d32'; g.fillRect(X(st.s) - 2, 24, 4, Hh - 24); g.fillRect(X(st.e + 1) - 2, 24, 4, Hh - 24);
+  if (cur.hgt.length) { g.strokeStyle = '#555'; g.lineWidth = 1.5; g.beginPath();
+    cur.hgt.forEach((h, i) => { const x = X(cur.a0 + i), y = Hh - 6 - Math.max(0, Math.min(1.6, h)) / 1.6 * (Hh - 34); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+  if (ph !== undefined) { g.fillStyle = '#b3261e'; g.fillRect(X(ph), 0, 2, Hh); }
+}
+function tlDown(e) {
+  const c = $('tl'), r = c.getBoundingClientRect(), x = (e.clientX - r.left) * c.width / r.width, f = F(x);
+  if (Math.abs(x - X(st.s)) < 8) drag = 's'; else if (Math.abs(x - X(st.e + 1)) < 8) drag = 'e';
+  else { $('vid').currentTime = tm(f); return; }
+  c.onmousemove = ev => { const xx = (ev.clientX - r.left) * c.width / r.width; drag === 's' ? setIn(F(xx)) : setOut(F(xx) - 1); };
+  window.onmouseup = () => { c.onmousemove = null; drag = null; };
+}
+async function save() {
+  if ($('bsave').disabled) return toast('not yet: ' + $('bsave').title, 3000);
+  const who = $('who').value.trim(); if (!who) return toast('type your name in Reviewer first', 3000);
+  const body = { page: PAGE, built: D.built, reviewer: who, slot: cur.id, choice: st.choice, start_f: st.s, end_f: st.e,
+                 viewed: viewed() >= .7, heard: st.heard, sig: cur.sig, note: $('note').value };
+  const r = await fetch('/api/raw/decide', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) { if (r.status === 409) stale(j.error); return toast(j.error, 5000); }
+  D.decisions[cur.id] = { choice: st.choice, reviewer: who, time: 'now', start_f: st.s, end_f: st.e };
+  toast('saved'); next();
+}
+function next() { if ($('fopen').checked) { list.splice(pos, 1); if (pos >= list.length) pos = 0; } else pos = Math.min(list.length - 1, pos + 1);
+  const done = D.items.filter(i => D.decisions[i.id]).length; $('prog').textContent = `${done} / ${D.items.length} decided · ${list.length} in this list`; show(); }
+function go(d) { pos = Math.max(0, Math.min(list.length - 1, pos + d)); show(); }
+document.addEventListener('keydown', e => {
+  if ($('view').value !== 'slots' || !cur) return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') { if (e.key === 'Enter' && e.target.id === 'note') save(); return; }
+  const v = $('vid'), k = e.code;
+  if (k === 'Space') { e.preventDefault(); playCut(); }
+  else if (k === 'KeyA') playAnn();
+  else if (k === 'Comma') { v.pause(); v.currentTime = Math.max(0, v.currentTime - 1 / cur.fps); }
+  else if (k === 'Period') { v.pause(); v.currentTime = v.currentTime + 1 / cur.fps; }
+  else if (k === 'BracketLeft') setIn(); else if (k === 'BracketRight') setOut();
+  else if (k === 'KeyJ') choose('junk'); else if (k === 'KeyM') choose('several'); else if (k === 'KeyU') choose('unsure');
+  else if (k === 'KeyN') choose('not_signer'); else if (k === 'KeyW' && cur.retake === 'first take') choose('wrong_sign');
+  else if (k === 'Enter') save(); else if (k === 'ArrowRight') go(1); else if (k === 'ArrowLeft') go(-1);
+  else if (/^Digit[1-8]$/.test(k)) { const c = cur.cands[+k.slice(5) - 1]; if (c) choose(c.gid); }
+});
+
+// ---------------------------------------------------------------- signers of files
+function showSigners() {
+  cur = null;
+  const s = $('fschool').value;
+  const G = D.signer_groups.filter(g => !s || g.school === s);
+  const dec = D.signer_decisions;
+  $('prog').textContent = `${G.filter(g => dec[g.group]).length} / ${G.length} groups decided`;
+  $('main').innerHTML = G.length ? G.map((g, k) => {
+    const pick = g.files.length <= 4 ? g.files : [0, 1, 2, 3].map(i => g.files[Math.floor(i * (g.files.length - 1) / 3)]);
+    return `<div class="card sg" data-k="${k}">
+      <div><b style="word-break:break-all">${esc(g.group)}</b><br><span class="muted">${g.n} files</span><br>
+        proposed: <b>${esc(g.proposed || '—')}</b> <span class="muted">${esc(JSON.stringify(g.proposals))}</span><br>
+        <span class="muted">${esc(JSON.stringify(g.statuses))}</span>
+        ${g.conflicts.length ? `<div class="flagbox p1">clips of two signers placed in: ${g.conflicts.map(esc).join(', ')}</div>` : ''}
+        ${g.notes.map(n => `<div class="flagbox">${esc(n)}</div>`).join('')}
+        ${dec[g.group] ? `<div class="ok">decided: ${esc(dec[g.group].signer)} (${esc(dec[g.group].reviewer)})</div>` : ''}
+        <div class="actions"><input type="text" size="4" placeholder="07" class="sgv" value="${esc(dec[g.group]?.signer || '')}">
+          <button class="primary sgb" disabled>Confirm signer</button></div>
+        <div class="muted">Type the signer (two digits) or <i>none</i>. One wrong signer breaks the signer-independent split.</div>
+      </div>
+      <div class="thumbs">${pick.map(f => `<figure style="margin:0"><img loading="lazy" src="/raw/thumb.jpg?rid=${encodeURIComponent(f)}&at=0.5"><figcaption class="muted">${esc(f.split('/').slice(1).join('/'))}</figcaption></figure>`).join('')}</div>
+    </div>`; }).join('') : '<div class="empty">No signer groups to confirm.</div>';
+  document.querySelectorAll('.sg').forEach(el => {
+    const g = G[+el.dataset.k], imgs = el.querySelectorAll('img'), b = el.querySelector('.sgb'); let n = 0;
+    imgs.forEach(im => { const done = () => { if (++n >= imgs.length) b.disabled = false; }; im.complete ? done() : (im.onload = done, im.onerror = done); });
+    b.onclick = async () => {
+      const who = $('who').value.trim(); if (!who) return toast('type your name in Reviewer first', 3000);
+      const sv = el.querySelector('.sgv').value.trim();
+      const r = await fetch('/api/raw/signer', { method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ page: PAGE, reviewer: who, group: g.group, signer: sv, looked: true }) });
+      const j = await r.json(); if (!r.ok) return toast(j.error, 4000);
+      D.signer_decisions[g.group] = { signer: sv, reviewer: who }; toast('saved — re-run raw_signer.py and the verdict to use it', 3500); showSigners();
+    };
+  });
+}
+load();
+</script>
+</body>
+</html>

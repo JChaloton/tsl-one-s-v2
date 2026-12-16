@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSL-ONE-S V2 label review</title>
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --ink:#1d1d1b; --mut:#6b6b66; --line:#dcdcd6; --acc:#1f5fbf; --ok:#2e7d32; --warn:#b26a00; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:3; background:var(--card); border-bottom:1px solid var(--line); padding:8px 14px;
+           display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  header h1 { font-size:15px; margin:0 8px 0 0; }
+  label.f { color:var(--mut); font-size:12px; display:flex; gap:4px; align-items:center; }
+  select, input[type=text] { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .prog { margin-left:auto; color:var(--mut); font-variant-numeric:tabular-nums; }
+  main { padding:10px 14px 14px; max-width:1500px; margin:0 auto; }
+  .stale { background:var(--bad); color:#fff; padding:10px 14px; font-weight:600; display:none; }
+  .info { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:baseline; margin-bottom:10px; }
+  .info .clip { font-size:18px; font-weight:600; }
+  .reason { color:var(--warn); }
+  .done { color:var(--ok); font-weight:600; }
+  .longw { color:#fff; background:var(--bad); padding:1px 8px; border-radius:9px; font-weight:600; }
+  .row { display:grid; gap:10px; }
+  .top { grid-template-columns: 1fr 1.6fr 1fr; align-items:start; }
+  .top.two { grid-template-columns: 1fr 1fr; }
+  .cands { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin-top:12px; }
+  .v { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px; }
+  .v video { width:100%; height:clamp(140px, 24vh, 240px); display:block; border-radius:6px; background:#000; object-fit:contain; }
+  .main video { height:clamp(220px, 40vh, 440px); }
+  .cand video { height:clamp(130px, 22vh, 260px); }
+  .v .cap { font-size:12px; color:var(--mut); margin-top:4px; min-height:2.6em; }
+  .v .cap b { color:var(--ink); }
+  .main { border:2px solid var(--acc); }
+  .cand { cursor:pointer; }
+  .cand:hover { border-color:var(--acc); }
+  .cand.chosen { border:2px solid var(--ok); }
+  .tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:9px; background:#eef2fb; color:var(--acc); margin-right:3px; }
+  .tag.fn, .tag.seq { background:#f4efe6; color:var(--warn); }
+  .tag.dup { background:#fbeaea; color:var(--bad); }
+  .tag.pre { background:#e8f3ea; color:var(--ok); }
+  .key { display:inline-block; min-width:18px; text-align:center; font-size:11px; border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-right:4px; color:var(--mut); }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+  button { font:inherit; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.junk { color:var(--bad); }
+  button.small { padding:3px 8px; font-size:12px; }
+  .muted { color:var(--mut); font-size:12px; }
+  #other { min-width:260px; }
+  #note { flex:1; min-width:200px; }
+  .empty { padding:60px; text-align:center; color:var(--mut); }
+  .toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#1d1d1b; color:#fff; padding:6px 14px; border-radius:8px; opacity:0; transition:opacity .2s; z-index:9; }
+  .toast.on { opacity:.92; }
+  /* trim panel */
+  .trim { background:var(--card); border:2px solid var(--acc); border-radius:10px; padding:10px; margin-bottom:12px; }
+  .trim h2 { font-size:15px; margin:0 0 6px; }
+  .flagbox { border-left:4px solid var(--warn); background:#fdf7ec; padding:6px 10px; margin:6px 0; font-size:13px; }
+  .flagbox.block { border-color:var(--bad); background:#fbeaea; }
+  .flagbox ul { margin:2px 0; padding-left:18px; }
+  .tvids { display:grid; grid-template-columns: 1.5fr 1fr; gap:10px; }
+  .tvids video { width:100%; height:clamp(200px, 38vh, 400px); background:#000; border-radius:6px; object-fit:contain; display:block; }
+  #tl { width:100%; height:96px; display:block; margin-top:8px; border:1px solid var(--line); border-radius:6px; cursor:pointer; touch-action:none; }
+  .tctl { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px; }
+  .fc { font-variant-numeric:tabular-nums; font-weight:600; min-width:150px; }
+  table.pcs { width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
+  table.pcs td, table.pcs th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
+  table.pcs tr.sel { background:#eef2fb; }
+  table.pcs tr { cursor:pointer; }
+  table.pcs select { max-width:280px; }
+  .pflag { color:var(--warn); font-size:12px; }
+  .seen { color:var(--ok); font-weight:600; }
+  .notseen { color:var(--bad); }
+  .cchips { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+  .cchip { border:1px solid var(--line); border-radius:8px; padding:3px 7px; font-size:12px; cursor:pointer; background:#fff; }
+  .cchip.on { border:2px solid var(--ok); }
+  .cchip:hover { border-color:var(--acc); }
+  .err { color:var(--bad); font-weight:600; }
+  /* retake group */
+  .rtk { background:var(--card); border:2px solid var(--warn); border-radius:10px; padding:10px; margin-bottom:12px; }
+  .rtk h2 { font-size:15px; margin:0 0 4px; }
+  .rtk .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:10px; margin-top:8px; }
+  .rtk video { height:clamp(130px, 22vh, 260px); }
+  .rtk .first { border-color:var(--bad); }
+  .rtk .used { border:2px solid var(--ok); }
+  /* exit: put decisions into the labels and check them */
+  #bexit { margin-left:6px; }
+  .ovl { position:fixed; inset:0; background:rgba(20,20,18,.45); z-index:20; display:none; align-items:center; justify-content:center; }
+  .ovl.on { display:flex; }
+  .dlg { background:var(--card); border-radius:12px; padding:20px 22px; width:min(620px, 94vw); max-height:90vh; overflow:auto;
+         box-shadow:0 10px 40px rgba(0,0,0,.25); }
+  .dlg h2 { font-size:17px; margin:0 0 8px; }
+  .dlg p { margin:6px 0; }
+  .dlg .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; justify-content:flex-end; }
+  .bar { height:14px; background:#ecece7; border-radius:7px; overflow:hidden; margin:14px 0 6px; }
+  .bar > div { height:100%; width:0; background:var(--acc); border-radius:7px; transition:width .9s linear; }
+  .bar.wait > div { width:30% !important; animation:slide 1.4s ease-in-out infinite; }
+  @keyframes slide { 0% { margin-left:-30%; } 100% { margin-left:100%; } }
+  .eta { display:flex; justify-content:space-between; color:var(--mut); font-size:13px; font-variant-numeric:tabular-nums; }
+  .eta b { color:var(--ink); }
+  ul.steps { list-style:none; padding:0; margin:12px 0 0; font-size:13px; }
+  ul.steps li { display:flex; gap:8px; padding:3px 0; color:var(--mut); }
+  ul.steps li .ic { width:16px; text-align:center; }
+  ul.steps li.running { color:var(--ink); font-weight:600; }
+  ul.steps li.ok { color:var(--ink); }
+  ul.steps li.ok .ic { color:var(--ok); }
+  ul.steps li.failed, ul.steps li.failed .ic { color:var(--bad); }
+  ul.steps li .t { margin-left:auto; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:22px; font-weight:700; margin:4px 0 8px; }
+  .verdict.pass { color:var(--ok); } .verdict.fail { color:var(--bad); }
+  table.res { border-collapse:collapse; width:100%; font-size:13px; margin:8px 0; }
+  table.res td, table.res th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:right; }
+  table.res td:first-child, table.res th:first-child { text-align:left; }
+  .note { background:#fdf7ec; border-left:4px solid var(--warn); padding:6px 10px; margin:8px 0; font-size:13px; }
+  .note.bad { background:#fbeaea; border-color:var(--bad); }
+  .note.good { background:#e8f3ea; border-color:var(--ok); }
+  code.cmd { display:block; background:#f1f1ec; padding:6px 8px; border-radius:6px; font-size:12px; margin-top:6px; user-select:all; }
+</style>
+</head>
+<body>
+<div class="stale" id="stale">This page is out of date: the review tool was updated. Press Ctrl+Shift+R to reload before deciding anything.</div>
+<header>
+  <h1>V2 label review</h1>
+  <label class="f">Reviewer <input id="who" type="text" size="8" placeholder="name"></label>
+  <label class="f">Priority <select id="fp"><option value="">all</option><option>1</option><option>2</option><option>3</option></select></label>
+  <label class="f">Source <select id="fs"><option value="">all</option><option value="named">named clips</option><option value="segment">unnamed pieces</option><option value="placeholder">9999 placeholders</option><option value="need_proc">Need processing</option><option value="other">no name</option></select></label>
+  <label class="f">Category <select id="fc"><option value="">all</option></select></label>
+  <label class="f">Signer <select id="fg"><option value="">all</option></select></label>
+  <label class="f">Show <select id="fd"><option value="todo">not decided</option><option value="all">all</option><option value="done">decided</option></select></label>
+  <label class="f">Length <select id="fl"><option value="">all</option><option value="long">long clips only (Trim)</option></select></label>
+  <label class="f">Speed <select id="sp"><option>0.25</option><option>0.5</option><option>0.75</option><option selected>1</option><option>1.5</option></select></label>
+  <span class="prog" id="prog"></span>
+  <a href="/jobs" target="_blank" title="What is running on this computer (training, updates, cutting jobs) and how far it is">Jobs</a>
+  <button id="bexit" class="small" title="Put your decisions into the labels, run the check, then close the review tool">Exit…</button>
+</header>
+<main id="m"><div class="empty">Loading…</div></main>
+<div class="toast" id="toast"></div>
+<div class="ovl" id="ovl"><div class="dlg" id="dlg"></div></div>
+<script>
+const APP = '__APP_VERSION__';
+let D, list = [], pos = 0, HAS = new Set(), ST = null;
+let TR = null;            // trim state for the current item
+const $ = id => document.getElementById(id);
+const gl = (cat, g) => { const e = (D.glossbook[cat] || []).find(x => x[0] === g); return e ? e[1] : ''; };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const vid = (c, ctl, id) => c ? `<video ${id ? `id="${id}"` : ''} src="/video/${encodeURIComponent(c)}.mp4" muted autoplay loop playsinline preload="auto"${ctl ? ' controls' : ''}></video>` : '<div class="muted" style="padding:30px">—</div>';
+const VIEW_FRAC = 0.7;    // a piece counts as watched when 70% of its frames have been played
+const MIN_PIECE = 6;
+
+async function load() {
+  D = await (await fetch('/api/items', { cache: 'no-store' })).json();
+  if (D.app_version !== APP) $('stale').style.display = 'block';
+  HAS = new Set(D.has_split || []);
+  try { ST = await (await fetch('/api/selftest', { cache: 'no-store' })).json(); } catch (e) { ST = null; }
+  const cats = [...new Set(D.items.map(i => i.cat).filter(Boolean))].sort();
+  $('fc').innerHTML += cats.map(c => `<option value="${c}">${c} ${esc(D.catname[c] || '')}</option>`).join('');
+  const sg = [...new Set(D.items.map(i => i.signer))].sort();
+  $('fg').innerHTML += sg.map(s => `<option>${s}</option>`).join('');
+  $('who').value = localStorage.getItem('who') || '';
+  for (const id of ['fp','fs','fc','fg','fd','fl']) { $(id).value = localStorage.getItem('f_' + id) ?? $(id).value; $(id).onchange = () => { localStorage.setItem('f_' + id, $(id).value); $(id).blur(); filter(); }; }
+  $('who').onchange = () => localStorage.setItem('who', $('who').value.trim());
+  $('sp').onchange = () => { document.querySelectorAll('video').forEach(v => v.playbackRate = +$('sp').value); $('sp').blur(); };
+  filter();
+}
+function filter(keep) {
+  const f = { p: $('fp').value, s: $('fs').value, c: $('fc').value, g: $('fg').value, d: $('fd').value, l: $('fl').value };
+  const cur = list[pos]?.clip;
+  list = D.items.filter(i => (!f.p || String(i.priority) === f.p) && (!f.s || i.source === f.s) && (!f.c || i.cat === f.c)
+      && (!f.g || i.signer === f.g) && (!f.l || i.long) && (f.d === 'all' || (f.d === 'done') === !!D.decisions[i.clip]));
+  pos = keep && cur ? Math.max(0, list.findIndex(i => i.clip === cur)) : 0;
+  render();
+}
+function label(it, g) {
+  if (g === 'split') { const s = D.splits[it.clip]; return `split into ${s ? s.n_pieces : '?'} pieces`; }
+  if (g === 'retaken') return 'wrong sign: replaced by its retake';
+  return g === 'multi' ? 'several signs / bad cut (re-cut from the original)' : g === 'junk' ? 'not a sign / junk' : g === 'unsure' ? 'unsure' : `${g} ${gl(it.cat, g)}`;
+}
+function render() {
+  TR = null;
+  const total = D.items.length, done = D.items.filter(i => D.decisions[i.clip]).length;
+  $('prog').textContent = `${list.length ? pos + 1 : 0} / ${list.length} shown · ${done} of ${total} decided`;
+  if (!list.length) { $('m').innerHTML = '<div class="empty">Nothing left with these filters.</div>'; return; }
+  const it = list[pos], dec = D.decisions[it.clip];
+  const trim = HAS.has(it.clip);
+  const runN = it.run ? D.items.filter(i => i.run === it.run).length : 0;
+  const nbcap = (n, side) => n ? `<b>${side}: ${esc(n.clip)}</b><br>${esc(n.label)} ${esc(gl(it.cat, n.label))} <span class="muted">(${esc(n.how)})</span>` : `${side}: none`;
+  const lenTxt = `${it.n_frames} frames${it.cat_median ? ' (category median ' + it.cat_median + ')' : ''}${it.long ? ' — long: check for several signs' : ''}`;
+  $('m').innerHTML = `
+    <div class="info">
+      <span class="clip">${esc(it.clip)}</span>
+      <span>signer <b>${it.signer}</b> · ${esc(it.cat)} ${esc(it.cat_name)} · ${esc(it.source)} · priority ${it.priority}</span>
+      ${it.name_gid ? `<span>file name: <b>${esc(it.name_gid)} ${esc(it.name_gloss)}</b></span>` : ''}
+      ${it.proposed_gid ? `<span>aligner: <b>${esc(it.proposed_gid === 'junk' ? 'junk (no slot)' : it.proposed_gid + ' ' + gl(it.cat, it.proposed_gid))}</b> <span class="muted">margin ${esc(it.margin)}${it.offset && it.offset !== '0' ? ', shift ' + esc(it.offset) : ''}</span></span>` : ''}
+      <span class="reason">${esc(it.reason)}</span>
+      <span class="${it.long ? 'longw' : 'muted'}">${esc(lenTxt)}</span>
+      ${dec ? `<span class="done">decided: ${esc(label(it, dec.choice))} (${esc(dec.reviewer || '?')})</span>` : ''}
+    </div>
+    ${retakePanel(it)}
+    ${trim ? '<div class="trim" id="trim"><div class="muted">Loading the split proposal…</div></div>' : ''}
+    <div class="row top ${trim ? 'two' : ''}">
+      <div class="v">${vid(it.prev?.clip)}<div class="cap">${nbcap(it.prev, 'before')}</div></div>
+      ${trim ? '' : `<div class="v main">${vid(it.clip, it.long).replace('<video ', `<video data-w="${esc(it.clip)}" `)}<div class="cap"><b>Clip to label</b> — <span class="key">Space</span>replay all</div></div>`}
+      <div class="v">${vid(it.next?.clip)}<div class="cap">${nbcap(it.next, 'after')}</div></div>
+    </div>
+    ${trim ? `<details style="margin-top:10px"><summary class="muted">Whole-clip candidates (for labelling the clip as one sign, if it really is one)</summary>` : ''}
+    <div class="row cands">${it.candidates.map((c, k) => `
+      <div class="v cand ${dec && dec.choice === c.gid ? 'chosen' : ''}" data-g="${c.gid}">
+        ${trim ? '' : vid(c.ref)}
+        <div class="cap">${trim ? '' : `<span class="key">${k + 1}</span>`}<b>${esc(c.gid)} ${esc(c.gloss)}</b><br>
+        ${c.tags.map(t => `<span class="tag ${t === 'file name' ? 'fn' : ''}">${t}</span>`).join('')}
+        <span class="muted">ref ${esc(c.ref || '—')}${c.score != null ? ' · dist +' + c.score : ''}</span></div>
+      </div>`).join('')}
+    </div>
+    ${trim ? '</details>' : ''}
+    <div class="actions">
+      ${runN > 1 ? `<button class="primary" id="brun"><span class="key">A</span>Accept aligner proposals for all ${runN} clips of this shifted run</button>` : ''}
+      <button class="junk" id="bm"><span class="key">M</span>Several signs / bad cut${trim ? ' — cannot split here, re-cut from the original' : ''}</button>
+      ${it.retake && it.retake.role === 'first take' ? `<button class="junk" id="br"><span class="key">R</span>Wrong sign: replaced by its retake</button>` : ''}
+      <button class="junk" id="bj"><span class="key">J</span>Not a sign / junk</button>
+      <button id="bu"><span class="key">U</span>Unsure</button>
+      <select id="other"><option value="">Other gloss in this category…</option>${(D.glossbook[it.cat] || []).map(g => `<option value="${g[0]}">${g[0]} ${esc(g[1])}</option>`).join('')}</select>
+      <input id="note" type="text" placeholder="note (optional)">
+      <button id="bp"><span class="key">←</span>Back</button>
+      <button id="bn"><span class="key">→</span>Skip</button>
+    </div>
+    <p class="muted">${trim ? 'Long clip: split it into one-sign pieces in the Trim panel above, then save. Use M only if it cannot be split here.' :
+      'Top row: the clip with the clips recorded just before and after it. Bottom row: for each candidate gloss, the closest clip of that gloss from another signer. Click a candidate or press its number.'}</p>`;
+  document.querySelectorAll('.cand').forEach(el => el.onclick = () => {
+    if (trim && !confirm(`Label the WHOLE clip ${it.clip} as one sign ${el.dataset.g}? It is long and may hold several signs.`)) return;
+    decide([it.clip], el.dataset.g);
+  });
+  $('bj').onclick = () => decide([it.clip], 'junk');
+  if ($('br')) $('br').onclick = () => decide([it.clip], 'retaken');
+  WATCH = {};
+  document.querySelectorAll('video[data-w]').forEach(v => v.addEventListener('timeupdate', () => {
+    if (v.duration && v.currentTime >= VIEW_FRAC * v.duration) WATCH[v.dataset.w] = true; }));
+  $('bm').onclick = () => decide([it.clip], 'multi');
+  $('bu').onclick = () => decide([it.clip], 'unsure');
+  $('other').onchange = e => e.target.value && decide([it.clip], e.target.value);
+  $('bp').onclick = () => go(-1); $('bn').onclick = () => go(1);
+  if ($('brun')) $('brun').onclick = acceptRun;
+  document.querySelectorAll('video').forEach(v => v.playbackRate = +$('sp').value);
+  if (trim) loadTrim(it);
+}
+function go(d) {
+  if (TR && TR.dirty && !confirm('Leave this clip? Your unsaved split will be lost.')) return;
+  pos = Math.min(list.length - 1, Math.max(0, pos + d)); render();
+}
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); setTimeout(() => $('toast').classList.remove('on'), 1600); }
+async function postJSON(url, body) {
+  const who = $('who').value.trim();
+  if (!who) { alert('Please type your name in "Reviewer" first.'); $('who').focus(); return null; }
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, reviewer: who, app_version: APP }) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 409 && /older version/.test(j.error || '')) $('stale').style.display = 'block';
+  if (!r.ok) { alert('Not saved: ' + (j.error || r.status)); return null; }
+  return j;
+}
+async function post(clips, choices, via) {
+  const it = list[pos];
+  const j = await postJSON('/api/decide', { clips, choices, cat: it.cat, note: $('note')?.value || '', via });
+  if (!j) return false;
+  const t = new Date().toISOString(), who = $('who').value.trim();
+  clips.forEach((c, k) => D.decisions[c] = { clip: c, choice: choices[k], reviewer: who, time: t });
+  return true;
+}
+/* ------------------------------------------------------------------ retakes
+   A retake is a sign recorded again as a single clip because the first take was the wrong sign. The retake gets
+   the gloss of the first take's slot; the first take gets no label ('retaken'). */
+let WATCH = {};
+const isGloss = g => g && !['junk', 'multi', 'unsure', 'retaken', 'split'].includes(g);
+function memberLabel(it, m) {
+  const d = D.decisions[m.clip];
+  if (d) return `decided: ${label(it, d.choice)}`;
+  return m.label ? `${m.label} ${gl(it.cat, m.label)} (${m.how})` : m.how;
+}
+function retakePanel(it) {
+  const R = it.retake; if (!R) return '';
+  const chk = { retake_unconfirmed: 'The matcher does not confirm that the retake is the gloss of its slot' + (R.rank ? ` (rank ${R.rank} of the category)` : '') + '. Check both takes; if the file name was given by position, the slot may be another gloss.',
+                conflict: 'The file name and the original recording point to different first takes: ' + (R.note || ''),
+                retake_conflict: 'The file name and the original recording point to different first takes: ' + (R.note || ''),
+                no_base: 'No first take among the clips (' + (R.note || 'probably deleted') + '). The retake is labelled like any other clip.' }[R.check] || '';
+  if (!R.first) return `<div class="rtk"><h2>Retake (${esc(R.how)})</h2><div class="muted">${esc(chk)}</div></div>`;
+  return `<div class="rtk"><h2>Retake group: ${esc(R.first)} and its retake${R.members.length > 2 ? 's' : ''} <span class="muted">(found by ${esc(R.how)})</span></h2>
+    <div>The signer made the wrong sign in the <b>first take</b>, so this sign was recorded again on its own. The retake is not a
+    slot of its own: it gets the <b>gloss of the first take's slot</b>, and the first take gets no label.
+    ${R.role === 'retake' ? 'Choosing a gloss for this retake also marks the first take as replaced.' : 'Press <span class="key">R</span> if this first take is the wrong sign (the usual case).'}
+    Watch every take in this box before deciding.</div>
+    ${chk ? `<div class="flagbox">${esc(chk)}</div>` : ''}
+    <div class="grid">${R.members.map(m => `<div class="v ${m.role === 'first take' ? 'first' : ''} ${m.latest ? 'used' : ''}">
+        ${vid(m.clip, true, '').replace('<video ', `<video data-w="${esc(m.clip)}" `)}
+        <div class="cap"><b>${esc(m.role)}${m.latest ? ' (the one used)' : ''}: ${esc(m.clip)}</b>${m.clip === it.clip ? ' <span class="muted">(this clip)</span>' : ''} · ${m.n_frames} frames<br>${esc(memberLabel(it, m))}</div></div>`).join('')}
+    </div></div>`;
+}
+function retakeChecks(it, choice) {
+  const R = it.retake; if (!R || !R.first) return true;
+  const need = R.members.filter(m => m.clip !== it.clip).map(m => m.clip).concat(HAS.has(it.clip) ? [] : [it.clip]);
+  const notSeen = need.filter(c => !WATCH[c]);
+  if (notSeen.length) { alert('Watch every take of this retake group first (at least 70% of each): ' + notSeen.join(', ')); return false; }
+  const others = R.members.filter(m => m.clip !== it.clip);
+  const lab = m => (D.decisions[m.clip] || {}).choice || m.label;
+  if (R.role === 'first take' && isGloss(choice)) {
+    const same = others.filter(m => lab(m) === choice);
+    if (same.length && !confirm(`${same.map(m => m.clip).join(', ')} (the retake) already has ${choice}. A first take and its retake with the same gloss means the wrong sign is kept as a second clip.\n\nLabel the first take ${choice} anyway? (Usually: press R instead.)`)) return false;
+    if (!same.length && !confirm(`Give the FIRST take ${it.clip} its own gloss ${choice} ${gl(it.cat, choice)}?\nIt has a retake, so it was normally the wrong sign. Only do this if it really is a correct sign of ${choice}.`)) return false;
+  }
+  if (R.role === 'retake' && isGloss(choice)) {
+    const f = R.members[0], fd = (D.decisions[f.clip] || {}).choice;
+    if (isGloss(fd) && fd !== choice && !confirm(`The first take ${f.clip} was decided as ${fd} ${gl(it.cat, fd)}, but you chose ${choice} for its retake.\nA retake has the gloss of its first take's slot. Save anyway (the first take is then marked as replaced)?`)) return false;
+  }
+  return true;
+}
+async function decide(clips, choice) {
+  if (TR && TR.dirty && !confirm('You have an unsaved split for this clip. Decide without saving it?')) return;
+  const it = list[pos];
+  if (!retakeChecks(it, choice)) return;
+  if (TR) TR.dirty = false;
+  const R = it.retake;
+  let choices = clips.map(() => choice);
+  if (R && R.first && R.role === 'retake' && isGloss(choice) && clips.length === 1) {   // the first take is replaced
+    clips = [it.clip, R.first]; choices = [choice, 'retaken'];
+  }
+  if (!await post(clips, choices, R && R.first ? 'retake' : 'single')) return;
+  toast('Saved: ' + label(it, choice) + (clips.length > 1 && R ? ` · first take ${R.first} marked as replaced` : ''));
+  advance();
+}
+async function acceptRun() {
+  const it = list[pos];
+  const run = D.items.filter(i => i.run === it.run);
+  const longs = run.filter(i => i.long);
+  if (!confirm(`Label all ${run.length} clips of this run with the aligner's proposals?\n\n` + run.map(i => `${i.clip}: ${i.name_gid} → ${i.proposed_gid} ${gl(i.cat, i.proposed_gid)}${i.long ? '   ⚠ LONG CLIP' : ''}`).join('\n')
+      + (longs.length ? `\n\n⚠ ${longs.length} long clip(s) (${longs.map(i => i.clip).join(', ')}) are left out: they may hold several signs. Split them in the Trim panel.` : ''))) return;
+  const ok = run.filter(i => !i.long);
+  if (!ok.length) return;
+  if (!await post(ok.map(i => i.clip), ok.map(i => i.proposed_gid), 'run')) return;
+  toast(`Saved ${ok.length} clips` + (longs.length ? `; ${longs.length} long clip(s) left for Trim` : ''));
+  advance();
+}
+function advance() {
+  if ($('fd').value === 'todo') { const cur = pos; filter(); pos = Math.min(cur, Math.max(0, list.length - 1)); render(); }
+  else go(1);
+}
+
+/* ------------------------------------------------------------------ Trim panel */
+async function loadTrim(it) {
+  const r = await fetch('/api/proposal?clip=' + encodeURIComponent(it.clip), { cache: 'no-store' });
+  if (list[pos]?.clip !== it.clip) return;            // moved on meanwhile
+  if (!r.ok) { $('trim').innerHTML = '<div class="err">No split proposal for this clip.</div>'; return; }
+  const P = await r.json();
+  const saved = D.splits[it.clip];
+  let pieces;
+  if (saved) {
+    pieces = JSON.parse(saved.pieces).map(p => ({ start: p.start, end: p.end, gid: p.gid, how: p.how, pi: matchProp(P, p) }));
+  } else {
+    pieces = P.pieces.map((p, k) => ({ start: p.start, end: p.end, gid: p.preselect || '', how: p.preselect ? 'preselected' : '', pi: k }));
+  }
+  TR = { it, P, pieces, sel: 0, visited: new Set(), mode: '', fps: P.fps, n: P.n_frames, drag: null, saved: !!saved, dirty: false };
+  drawTrim();
+}
+function matchProp(P, p) {   // the proposal piece that overlaps most (for its candidates and flags)
+  let best = -1, bo = 0;
+  P.pieces.forEach((q, k) => { const o = Math.min(q.end, p.end) - Math.max(q.start, p.start); if (o > bo) { bo = o; best = k; } });
+  return best;
+}
+function pinfo(p) { return p.pi >= 0 ? TR.P.pieces[p.pi] : { flags: [], candidates: [], preselect: '' }; }
+function viewed(p) { let c = 0; for (let f = p.start; f <= p.end; f++) if (TR.visited.has(f)) c++; return c >= VIEW_FRAC * (p.end - p.start + 1); }
+function cands(p) {
+  const pr = pinfo(p);
+  // only show candidates as such when the piece still mostly covers the proposal piece
+  return pr.candidates || [];
+}
+function selfTestLine() {
+  const a = ST && ST.all; if (!a) return 'Self-test not run yet.';
+  return `Splitter self-test on ${a.cases} joined runs of confirmed clips: right number of signs in ${(a.count_correct * 100).toFixed(0)}%, `
+    + `cuts within 10 frames ${(a.cut_within_10f * 100).toFixed(0)}%; pre-selected labels right ${a.preselected_right}, wrong ${a.preselected_WRONG}; `
+    + `with a sequence shifted by one gloss, ${a.shifted_seq_preselected_WRONG} of ${a.shifted_seq_pieces} pieces would be pre-selected.`;
+}
+function drawTrim() {
+  const { it, P } = TR;
+  const block = P.blocked;
+  const allG = (D.glossbook[it.cat] || []);
+  $('trim').innerHTML = `
+    <h2>Trim: split ${esc(it.clip)} into one-sign pieces ${TR.saved ? '<span class="done">(showing your saved split)</span>' : ''}</h2>
+    <div class="muted">${esc(selfTestLine())}</div>
+    <div class="muted">Expected glosses here: ${P.seq.length ? P.seq.map(g => `<b>${g}</b> ${esc(gl(it.cat, g))}`).join(', ') : 'unknown'} <span>(${esc(P.seq_how)})</span></div>
+    ${P.flags.length ? `<div class="flagbox ${block ? 'block' : ''}"><b>${block ? 'Trimming is blocked for this clip' : 'Check'}:</b><ul>${P.flags.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
+    <div class="tvids">
+      <div><video id="tv" src="/video/${encodeURIComponent(it.clip)}.mp4?check=1" muted playsinline preload="auto" controls></video>
+        <div class="tctl"><span class="fc" id="fcount">frame 0 / ${TR.n - 1}</span>
+          <button class="small" id="tplay"><span class="key">Space</span>Play piece</button>
+          <button class="small" id="tall"><span class="key">P</span>Play all pieces</button>
+          <button class="small" id="tback"><span class="key">,</span>−1 frame</button>
+          <button class="small" id="tfwd"><span class="key">.</span>+1 frame</button>
+          <button class="small" id="tin"><span class="key">[</span>In here</button>
+          <button class="small" id="tout"><span class="key">]</span>Out here</button>
+          <button class="small" id="tsplit"><span class="key">S</span>Split here</button>
+          <button class="small" id="tmerge">Merge with next</button>
+          <button class="small" id="tadd">Add piece here</button>
+          <button class="small junk" id="tdel"><span class="key">Del</span>Delete piece</button>
+          <button class="small" id="treset">Reset to proposal</button>
+        </div></div>
+      <div id="refbox"></div>
+    </div>
+    <canvas id="tl"></canvas>
+    <div class="muted">Grey: how high the hands are (0 = at rest). Coloured bands: pieces. Drag a band's edge to move it; click elsewhere to jump there. Orange outline: the piece has a warning.</div>
+    <table class="pcs"><thead><tr><th>#</th><th>frames</th><th>length</th><th>label</th><th>watched</th><th>warnings</th></tr></thead><tbody id="ptb"></tbody></table>
+    <div class="actions">
+      <button class="primary" id="tsave" ${block ? 'disabled' : ''}><span class="key">Enter</span>Save split</button>
+      <span class="muted">Each piece must be labelled (or marked junk) and watched before saving. Keys: <span class="key">↑</span><span class="key">↓</span> piece, <span class="key">1</span>–<span class="key">8</span> candidate, <span class="key">X</span> junk.</span>
+      <span id="terr" class="err"></span>
+    </div>`;
+  const v = $('tv');
+  v.playbackRate = +$('sp').value;
+  v.addEventListener('error', async () => {
+    const r = await fetch(v.src); const t = r.ok ? '' : await r.text();
+    $('terr').textContent = 'Video problem: ' + (t || 'could not load') + ' — trimming is not safe; mark the clip M.';
+    $('tsave').disabled = true;
+  });
+  $('tplay').onclick = () => playPiece(); $('tall').onclick = () => playAll();
+  $('tback').onclick = () => step(-1); $('tfwd').onclick = () => step(1);
+  $('tin').onclick = () => setEdge('start'); $('tout').onclick = () => setEdge('end');
+  $('tsplit').onclick = splitHere; $('tmerge').onclick = mergeNext; $('tadd').onclick = addHere;
+  $('tdel').onclick = delPiece; $('treset').onclick = () => { if (confirm('Throw away your changes and go back to the proposal?')) { TR.saved = false; TR.pieces = TR.P.pieces.map((p, k) => ({ start: p.start, end: p.end, gid: p.preselect || '', how: p.preselect ? 'preselected' : '', pi: k })); TR.sel = 0; drawTrim(); } };
+  $('tsave').onclick = saveSplit;
+  setupCanvas();
+  drawTable(); drawRef();
+  requestAnimationFrame(tick);
+  seek(TR.pieces[0]?.start || 0);
+}
+const curF = () => { const v = $('tv'); return v ? Math.min(TR.n - 1, Math.max(0, Math.floor(v.currentTime * TR.fps + 1e-3))) : 0; };
+function seek(f) { const v = $('tv'); if (v) v.currentTime = (Math.max(0, Math.min(TR.n - 1, f)) + 0.5) / TR.fps; }
+function step(d) { const v = $('tv'); v.pause(); TR.mode = ''; seek(curF() + d); }
+function playPiece() {
+  const v = $('tv'), p = TR.pieces[TR.sel]; if (!p) return;
+  if (!v.paused && TR.mode === 'piece') { v.pause(); TR.mode = ''; return; }
+  TR.mode = 'piece'; seek(p.start); v.play();
+}
+function playAll() { const v = $('tv'); if (!TR.pieces.length) return; TR.mode = 'all'; TR.sel = 0; drawTable(); drawRef(); seek(TR.pieces[0].start); v.play(); }
+function tick() {
+  if (!TR || !$('tv')) return;
+  const v = $('tv'), f = curF();
+  if (!v.paused && !v.seeking) {
+    // count every frame played since the last tick (ticks can be slower than the video), but not jumps
+    const last = TR.lastF ?? f;
+    if (f >= last && f - last <= 12) { for (let g = last; g <= f; g++) TR.visited.add(g); }
+    else TR.visited.add(f);
+    TR.lastF = f;
+  } else TR.lastF = null;
+  if (!v.paused) {
+    const p = TR.pieces[TR.sel];
+    if (TR.mode === 'piece' && p && f >= p.end) { seek(p.start); }
+    if (TR.mode === 'all' && p && f >= p.end) {
+      if (TR.sel + 1 < TR.pieces.length) { TR.sel++; drawTable(); drawRef(); seek(TR.pieces[TR.sel].start); }
+      else { v.pause(); TR.mode = ''; drawTable(); }
+    }
+  }
+  $('fcount').textContent = `frame ${f} / ${TR.n - 1}`;
+  drawCanvas(f);
+  if (!v.paused && (tick.last || 0) + 400 < performance.now()) { tick.last = performance.now(); updateSeen(); }
+  requestAnimationFrame(tick);
+}
+function updateSeen() {
+  if ($('terr').textContent) { const e = checkTrim(); $('terr').innerHTML = e.map(esc).join('<br>'); }
+  TR.pieces.forEach((p, k) => { const el = $('seen' + k); if (el) { const s = viewed(p); el.className = s ? 'seen' : 'notseen'; el.textContent = s ? 'yes' : 'not yet'; } }); }
+function setupCanvas() {
+  const c = $('tl');
+  const fx = e => { const r = c.getBoundingClientRect(); return Math.round((e.clientX - r.left) / r.width * (TR.n - 1)); };
+  const pxPerF = () => c.getBoundingClientRect().width / TR.n;
+  c.onpointerdown = e => {
+    const f = fx(e), tol = Math.max(2, Math.round(6 / pxPerF()));
+    for (let k = 0; k < TR.pieces.length; k++) {
+      const p = TR.pieces[k];
+      for (const edge of ['start', 'end']) if (Math.abs(p[edge] - f) <= tol) { TR.drag = { k, edge }; TR.sel = k; c.setPointerCapture(e.pointerId); drawTable(); drawRef(); return; }
+    }
+    const k = TR.pieces.findIndex(p => f >= p.start && f <= p.end);
+    if (k >= 0 && k !== TR.sel) { TR.sel = k; drawTable(); drawRef(); }
+    $('tv').pause(); TR.mode = ''; seek(f);
+  };
+  c.onpointermove = e => {
+    if (!TR.drag) { const f = fx(e), tol = Math.max(2, Math.round(6 / pxPerF())); c.style.cursor = TR.pieces.some(p => Math.abs(p.start - f) <= tol || Math.abs(p.end - f) <= tol) ? 'ew-resize' : 'pointer'; return; }
+    moveEdge(TR.drag.k, TR.drag.edge, fx(e)); seek(TR.pieces[TR.drag.k][TR.drag.edge]);
+  };
+  c.onpointerup = () => { if (TR.drag) { TR.drag = null; drawTable(); } };
+}
+function moveEdge(k, edge, f) {
+  const p = TR.pieces[k], prev = TR.pieces[k - 1], next = TR.pieces[k + 1];
+  if (edge === 'start') p.start = Math.max(prev ? prev.end + 1 : 0, Math.min(f, p.end - MIN_PIECE + 1));
+  else p.end = Math.min(next ? next.start - 1 : TR.n - 1, Math.max(f, p.start + MIN_PIECE - 1));
+  TR.dirty = true;
+}
+function drawCanvas(f) {
+  const c = $('tl'); if (!c) return;
+  const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  const g = c.getContext('2d'), W = c.width, Hh = c.height, n = TR.n, x = i => i / (n - 1) * W;
+  g.clearRect(0, 0, W, Hh);
+  const act = TR.P.activity, top = Math.max(1.6, ...act);
+  const y = v => Hh - 14 * dpr - Math.max(0, v) / top * (Hh - 24 * dpr);
+  TR.pieces.forEach((p, k) => {
+    g.fillStyle = k === TR.sel ? 'rgba(31,95,191,.28)' : (k % 2 ? 'rgba(46,125,50,.18)' : 'rgba(31,95,191,.14)');
+    g.fillRect(x(p.start), 0, Math.max(1, x(p.end) - x(p.start)), Hh);
+    if (pinfo(p).flags.length) { g.strokeStyle = '#b26a00'; g.lineWidth = 2 * dpr; g.strokeRect(x(p.start) + dpr, dpr, x(p.end) - x(p.start) - 2 * dpr, Hh - 2 * dpr); }
+    g.fillStyle = '#1d1d1b'; g.font = `${11 * dpr}px system-ui`;
+    g.fillText(`${k + 1} ${p.gid || '?'}`, x(p.start) + 3 * dpr, 12 * dpr);
+  });
+  g.beginPath(); g.moveTo(0, y(0));
+  act.forEach((v, i) => g.lineTo(x(i), y(v)));
+  g.lineTo(W, y(0)); g.closePath(); g.fillStyle = 'rgba(107,107,102,.45)'; g.fill();
+  g.strokeStyle = 'rgba(107,107,102,.6)'; g.lineWidth = dpr; g.setLineDash([4 * dpr, 4 * dpr]);
+  g.beginPath(); g.moveTo(0, y(0.35)); g.lineTo(W, y(0.35)); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = '#b3261e'; g.lineWidth = 2 * dpr; g.beginPath(); g.moveTo(x(f), 0); g.lineTo(x(f), Hh); g.stroke();
+}
+function labelOptions(p) {
+  const cs = cands(p), seen = new Set(cs.map(c => c.gid));
+  const all = (D.glossbook[TR.it.cat] || []).filter(g => !seen.has(g[0]));
+  return `<option value="">— choose —</option>`
+    + `<optgroup label="Candidates">${cs.map((c, k) => `<option value="${c.gid}" ${p.gid === c.gid ? 'selected' : ''}>${k + 1}. ${c.gid} ${esc(c.gloss)} ${c.tags.length ? '(' + esc(c.tags.join(', ')) + ')' : ''}</option>`).join('')}</optgroup>`
+    + `<optgroup label="Not a sign"><option value="junk" ${p.gid === 'junk' ? 'selected' : ''}>junk (false start, retake, not a sign)</option></optgroup>`
+    + `<optgroup label="All glosses of this category">${all.map(g => `<option value="${g[0]}" ${p.gid === g[0] ? 'selected' : ''}>${g[0]} ${esc(g[1])}</option>`).join('')}</optgroup>`;
+}
+function pieceWarnings(p, k) {
+  const w = [...pinfo(p).flags];
+  const pr = pinfo(p);
+  if (p.pi >= 0 && (Math.abs(p.start - pr.start) > 3 || Math.abs(p.end - pr.end) > 3)) w.push('moved from the proposal: its candidates were computed for the proposed frames');
+  if (p.pi < 0) w.push('new piece: no candidates computed, choose from all glosses');
+  const dupIn = TR.pieces.findIndex((q, j) => j !== k && q.gid && q.gid !== 'junk' && q.gid === p.gid);
+  if (dupIn >= 0) w.push(`same gloss as piece ${dupIn + 1}`);
+  const c = cands(p).find(c => c.gid === p.gid);
+  if (c && c.dup && c.dup.length) w.push(`signer already has ${p.gid} in ${c.dup.join(', ')}`);
+  if (p.gid && p.gid !== 'junk' && TR.P.seq.length && !TR.P.seq.includes(p.gid)) w.push(`${p.gid} is not among the glosses expected here`);
+  return w;
+}
+function drawTable() {
+  $('ptb').innerHTML = TR.pieces.map((p, k) => {
+    const s = viewed(p);
+    return `<tr class="${k === TR.sel ? 'sel' : ''}" data-k="${k}">
+      <td><b>${k + 1}</b></td><td>${p.start}–${p.end}</td><td>${p.end - p.start + 1}</td>
+      <td><select class="psel" data-k="${k}">${labelOptions(p)}</select>
+        ${p.how === 'preselected' && p.gid === pinfo(p).preselect ? '<span class="tag pre">pre-selected: sequence and matcher agree</span>' : ''}</td>
+      <td><span id="seen${k}" class="${s ? 'seen' : 'notseen'}">${s ? 'yes' : 'not yet'}</span></td>
+      <td class="pflag">${pieceWarnings(p, k).map(esc).join('<br>')}</td></tr>`;
+  }).join('');
+  document.querySelectorAll('#ptb tr').forEach(tr => tr.onclick = e => {
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'OPTION') return;
+    TR.sel = +tr.dataset.k; drawTable(); drawRef(); $('tv').pause(); TR.mode = ''; seek(TR.pieces[TR.sel].start);
+  });
+  document.querySelectorAll('.psel').forEach(s => s.onchange = () => { setLabel(+s.dataset.k, s.value); s.blur(); });
+}
+function setLabel(k, g) { const p = TR.pieces[k]; p.gid = g; p.how = 'chosen'; TR.dirty = true; drawTable(); if (k === TR.sel) drawRef(); }
+function drawRef() {
+  const p = TR.pieces[TR.sel]; if (!p) { $('refbox').innerHTML = ''; return; }
+  const cs = cands(p);
+  const c = cs.find(c => c.gid === p.gid);
+  $('refbox').innerHTML = `
+    <div class="muted">Piece ${TR.sel + 1}: ${p.gid ? (p.gid === 'junk' ? 'junk' : `<b>${p.gid} ${esc(gl(TR.it.cat, p.gid))}</b>`) : 'no label yet'} — reference by another signer:</div>
+    ${c && c.ref ? vid(c.ref, false, 'rv') + `<div class="muted">${esc(c.ref)} · matcher rank #${c.rank}${c.dist != null ? ' · dist +' + c.dist : ''}</div>` : '<div class="muted" style="padding:20px">no reference clip for this label</div>'}
+    <div class="cchips">${cs.map((c, k) => `<span class="cchip ${c.gid === p.gid ? 'on' : ''}" data-g="${c.gid}"><span class="key">${k + 1}</span>${c.gid} ${esc(c.gloss)}
+       ${c.tags.map(t => `<span class="tag ${t === 'sequence' ? 'seq' : t === 'signer already has it' ? 'dup' : ''}">${esc(t)}</span>`).join('')}</span>`).join('')}
+       <span class="cchip ${p.gid === 'junk' ? 'on' : ''}" data-g="junk"><span class="key">X</span>junk</span></div>`;
+  document.querySelectorAll('.cchip').forEach(el => el.onclick = () => setLabel(TR.sel, el.dataset.g));
+  if ($('rv')) $('rv').playbackRate = +$('sp').value;
+}
+function setEdge(edge) { const p = TR.pieces[TR.sel]; if (!p) return; moveEdge(TR.sel, edge, curF()); drawTable(); }
+function splitHere() {
+  const f = curF(), k = TR.pieces.findIndex(p => f > p.start + MIN_PIECE - 1 && f < p.end - MIN_PIECE + 1);
+  if (k < 0) { toast('Put the playhead inside a piece, at least 6 frames from its edges'); return; }
+  const p = TR.pieces[k];
+  TR.pieces.splice(k, 1, { start: p.start, end: f - 1, gid: '', how: '', pi: p.pi }, { start: f, end: p.end, gid: '', how: '', pi: -1 });
+  TR.pieces[k].pi = matchProp(TR.P, TR.pieces[k]); TR.pieces[k + 1].pi = -1;
+  TR.sel = k; TR.dirty = true; toast('Split: both halves need a label'); drawTable(); drawRef();
+}
+function mergeNext() {
+  const k = TR.sel, p = TR.pieces[k], q = TR.pieces[k + 1]; if (!q) return;
+  TR.pieces.splice(k, 2, { start: p.start, end: q.end, gid: '', how: '', pi: -1 });
+  TR.pieces[k].pi = matchProp(TR.P, TR.pieces[k]); TR.dirty = true; toast('Merged: choose the label again'); drawTable(); drawRef();
+}
+function addHere() {
+  const f = curF();
+  if (TR.pieces.some(p => f >= p.start && f <= p.end)) { toast('The playhead is inside a piece; move it to a gap'); return; }
+  const prev = [...TR.pieces].reverse().find(p => p.end < f), next = TR.pieces.find(p => p.start > f);
+  const s = Math.max(prev ? prev.end + 1 : 0, f - 20), e = Math.min(next ? next.start - 1 : TR.n - 1, f + 20);
+  if (e - s + 1 < MIN_PIECE) { toast('Not enough room for a piece here'); return; }
+  TR.pieces.push({ start: s, end: e, gid: '', how: '', pi: -1 }); TR.pieces.sort((a, b) => a.start - b.start);
+  TR.sel = TR.pieces.findIndex(p => p.start === s); TR.dirty = true; drawTable(); drawRef();
+}
+function delPiece() {
+  if (!TR.pieces[TR.sel] || !confirm(`Delete piece ${TR.sel + 1}? Its frames will not be used. (To keep a record of a false start, label it junk instead.)`)) return;
+  TR.pieces.splice(TR.sel, 1); TR.sel = Math.max(0, TR.sel - 1); TR.dirty = true; drawTable(); drawRef();
+}
+function checkTrim() {
+  const e = [];
+  if (TR.P.blocked) e.push('trimming is blocked for this clip');
+  if (!TR.pieces.length) e.push('there are no pieces');
+  const seen = {};
+  TR.pieces.forEach((p, k) => {
+    if (k && p.start <= TR.pieces[k - 1].end) e.push(`piece ${k + 1} overlaps piece ${k}`);
+    if (p.end - p.start + 1 < MIN_PIECE) e.push(`piece ${k + 1} is shorter than ${MIN_PIECE} frames`);
+    if (!p.gid) e.push(`piece ${k + 1} has no label`);
+    if (p.gid && p.gid !== 'junk') { if (seen[p.gid]) e.push(`pieces ${seen[p.gid]} and ${k + 1} have the same gloss (label a retake junk)`); seen[p.gid] = k + 1; }
+    if (!viewed(p)) e.push(`piece ${k + 1} has not been watched (press P to play all pieces)`);
+  });
+  if (TR.pieces.length && !Object.keys(seen).length) e.push('every piece is junk: use J or M instead');
+  return e;
+}
+async function saveSplit() {
+  const e = checkTrim();
+  if (e.length) { $('terr').innerHTML = e.map(esc).join('<br>'); return; }
+  $('terr').textContent = '';
+  const warn = TR.pieces.map((p, k) => pieceWarnings(p, k).map(w => `piece ${k + 1}: ${w}`)).flat();
+  const summary = TR.pieces.map((p, k) => `${k + 1}. frames ${p.start}–${p.end}: ${p.gid === 'junk' ? 'junk' : p.gid + ' ' + gl(TR.it.cat, p.gid)}${p.how === 'preselected' ? ' (pre-selected)' : ''}`).join('\n');
+  if (!confirm(`Save this split of ${TR.it.clip}?\n\n${summary}` + (warn.length ? `\n\nWarnings still open:\n- ${warn.join('\n- ')}` : '') + (TR.P.flags.length ? `\n\nClip warnings:\n- ${TR.P.flags.join('\n- ')}` : ''))) return;
+  const j = await postJSON('/api/split', { clip: TR.it.clip, proposal_created: TR.P.proposal_created, note: $('note')?.value || '',
+    pieces: TR.pieces.map(p => ({ start: p.start, end: p.end, gid: p.gid, how: p.how, viewed: viewed(p), flags: pieceWarnings(p, TR.pieces.indexOf(p)) })) });
+  if (!j) return;
+  const t = new Date().toISOString(), who = $('who').value.trim();
+  D.decisions[TR.it.clip] = { clip: TR.it.clip, choice: 'split', reviewer: who, time: t };
+  D.splits[TR.it.clip] = { clip: TR.it.clip, n_pieces: TR.pieces.length, pieces: JSON.stringify(TR.pieces.map(p => ({ start: p.start, end: p.end, gid: p.gid, how: p.how }))) };
+  toast(`Saved: ${TR.it.clip} split into ${TR.pieces.length} pieces`);
+  TR.dirty = false;
+  advance();
+}
+function trimKeys(e) {
+  const c = e.code;
+  if (c === 'Space') { e.preventDefault(); playPiece(); return true; }
+  if (c === 'KeyP') { playAll(); return true; }
+  if (c === 'Comma') { step(-1); return true; }
+  if (c === 'Period') { step(1); return true; }
+  if (c === 'BracketLeft') { setEdge('start'); return true; }
+  if (c === 'BracketRight') { setEdge('end'); return true; }
+  if (c === 'KeyS') { splitHere(); return true; }
+  if (c === 'KeyX') { setLabel(TR.sel, 'junk'); return true; }
+  if (c === 'Delete') { delPiece(); return true; }
+  if (c === 'Enter') { e.preventDefault(); saveSplit(); return true; }
+  if (c === 'ArrowUp' || c === 'ArrowDown') {
+    e.preventDefault(); TR.sel = Math.max(0, Math.min(TR.pieces.length - 1, TR.sel + (c === 'ArrowUp' ? -1 : 1)));
+    drawTable(); drawRef(); $('tv').pause(); TR.mode = ''; seek(TR.pieces[TR.sel].start); return true;
+  }
+  const m = /^(Digit|Numpad)([1-8])$/.exec(c);
+  if (m) { const cs = cands(TR.pieces[TR.sel] || {}); const x = cs[+m[2] - 1]; if (x) setLabel(TR.sel, x.gid); return true; }
+  return false;
+}
+
+/* keys use e.code (the physical key), so they work with the Thai keyboard layout and with Caps Lock on */
+document.addEventListener('keydown', e => {
+  if (EX.open) { if (e.code === 'Escape' && EX.mode === 'confirm') exitClose(); return; }
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const it = list[pos]; if (!it) return;
+  if (TR && TR.it.clip === it.clip && trimKeys(e)) return;
+  const c = e.code, m = /^(Digit|Numpad)([1-5])$/.exec(c);
+  if (m && !HAS.has(it.clip) && it.candidates[+m[2] - 1]) decide([it.clip], it.candidates[+m[2] - 1].gid);
+  else if (c === 'KeyJ') decide([it.clip], 'junk');
+  else if (c === 'KeyM') decide([it.clip], 'multi');
+  else if (c === 'KeyU') decide([it.clip], 'unsure');
+  else if (c === 'KeyR' && $('br')) decide([it.clip], 'retaken');
+  else if (c === 'KeyA' && $('brun')) acceptRun();
+  else if (c === 'ArrowRight') go(1);
+  else if (c === 'ArrowLeft') go(-1);
+  else if (c === 'Space') { e.preventDefault(); document.querySelectorAll('video').forEach(v => { v.currentTime = 0; v.play(); }); }
+});
+window.addEventListener('beforeunload', e => { if (TR && TR.dirty) { e.preventDefault(); e.returnValue = ''; } });
+// ---------- Exit: your decisions into the labels + the check (pipeline/after_review.py), then close ----------
+const EX = { open: false, mode: '', timer: null, st: null, polledAt: 0 };
+const fmtDur = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60), r = s % 60;
+  return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : m ? `${m} min ${String(r).padStart(2, '0')} s` : `${r} s`; };
+async function arStatus() { const r = await fetch('/api/after_review', { cache: 'no-store' }); EX.st = await r.json(); EX.polledAt = Date.now() / 1000; return EX.st; }
+function exitShow(html, mode) { EX.open = true; EX.mode = mode; $('dlg').innerHTML = html; $('ovl').classList.add('on'); }
+function exitClose() { EX.open = false; EX.mode = ''; clearInterval(EX.timer); EX.timer = null; $('ovl').classList.remove('on'); }
+
+const RAW_STEP = { 'raw_school.py': 'Cutting run (all steps)', 'raw_asr.py': 'Speech-to-text', 'raw_words.py': 'Spoken words',
+  'raw_pose.py': 'Body tracking (pose)', 'raw_cut.py': 'Cutting clips', 'raw_place.py': 'Placing clips (reads the label table)',
+  'raw_verdict.py': 'Verdicts', 'raw_probe.py': 'Scanning the originals', 'raw_source.py': 'Matching camera originals' };
+function clock(t) { return new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+function schoolName(s) { return (s || '').replace(/^\d{1,2}\.\d{1,2}\.\d{4}_/, '').replace(/_720p$/, '').replace(/_/g, ' '); }
+function rawJobsHtml(st) {
+  const J = st.raw_info || [];
+  if (!J.length) return '';
+  const now = st.now || Date.now() / 1000;
+  const rows = J.map(j => {
+    const what = `${esc(RAW_STEP[j.script] || j.script)}${j.school ? ' — ' + esc(schoolName(j.school)) : ''}${j.cats ? ' (categories ' + esc(j.cats.split(',').join(', ')) + ')' : ''}`;
+    const idle = Math.max(0, now - j.last_active);
+    const state = j.stalled
+      ? `<b>Looks stuck:</b> no computer work and no log line for ${fmtDur(idle)}. It will most likely never finish by itself,
+         so this update would wait forever. Ask Claude to check job ${j.pid} (and stop it if it is stuck).`
+      : (j.busy || idle < 90) ? `Working now (${fmtDur(now - j.started)} so far).`
+      : `Quiet for ${fmtDur(idle)} (it is called stuck after ${fmtDur(20 * 60)} without any work).`;
+    const last = j.log_last ? `<div class="muted" style="font-size:12px;word-break:break-all">Last log line${j.log_time ? ' (' + clock(j.log_time) + ')' : ''}: ${esc(j.log_last)}</div>` : '';
+    return `<li><b>${what}</b> · started ${clock(j.started)} · job ${j.pid}<br>${state}${last}</li>`;
+  }).join('');
+  const bad = J.some(j => j.stalled);
+  return `<div class="note${bad ? ' bad' : ''}">${st.active ? 'Waiting on' : 'The update will wait for'} ${J.length === 1 ? 'this job' : 'these jobs'} cutting from the originals
+    (they read the label table this update rewrites, so the update starts by itself when they end${st.wait_started ? '; waiting since ' + clock(st.wait_started) : ''}):
+    <ul style="margin:4px 0 0 18px;padding:0">${rows}</ul></div>`;
+}
+
+async function exitOpen() {
+  let st;
+  try { st = await arStatus(); } catch (e) { return toast('The review tool is not reachable'); }
+  if (st.active) return exitProgress();
+  const mins = Math.max(1, Math.round((st.expected_total || 480) / 60));
+  const prev = st.state === 'interrupted' ? `<div class="note bad">${esc(st.message)}</div>`
+             : st.state === 'failed' ? `<div class="note bad">Last time: ${esc(st.message || 'the check failed')}</div>` : '';
+  const raw = st.raw_busy ? rawJobsHtml(st) || `<div class="note">A cutting-from-originals job is running. The update waits until it has
+      finished, then starts by itself; it keeps going even if you close this page or the review tool.</div>` : '';
+  if (st.n_new === 0 && st.state === 'passed') {
+    return exitShow(`<h2>Nothing new to check</h2>
+      <p>No decisions since the last update (${esc(st.last_ok_time)}), and that one passed all checks.</p>${prev}
+      <div class="btns"><button onclick="exitClose()">Back to reviewing</button>
+      <button onclick="exitRun()">Run the check anyway (~${mins} min)</button>
+      <button class="primary" onclick="exitShutdown()">Close the review tool</button></div>`, 'confirm');
+  }
+  exitShow(`<h2>Before you go: put your decisions into the labels</h2>
+    <p><b>${st.n_new}</b> clip${st.n_new === 1 ? '' : 's'} decided since the last successful update${st.last_ok_time ? ' (' + esc(st.last_ok_time) + ')' : ''}.
+    The pipeline now re-aligns every take with your decisions, rebuilds the labels and this page, and checks that
+    your decisions are applied and that answers it found before are still found (held-out test).</p>
+    <p class="muted">Takes about ${mins} min. Saving is paused while it runs. If anything fails, the labels from before are put back.</p>
+    ${prev}${raw}
+    <div class="btns"><button onclick="exitClose()">Back to reviewing</button>
+    <button onclick="exitShutdown(true)">Close without updating</button>
+    <button class="primary" onclick="exitRun()">Update and check (~${mins} min)</button></div>`, 'confirm');
+}
+
+async function exitRun() {
+  try {
+    await fetch('/api/after_review/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  } catch (e) { return toast('Could not start the update'); }
+  exitProgress();
+}
+
+function estimate(st) {
+  // -> {frac, left, elapsed}; uses the measured times of earlier runs and the live sub-progress of the current step
+  const now = st.now + (Date.now() / 1000 - EX.polledAt);
+  const t0 = st.run_started || now;
+  let left = 0;
+  for (const s of st.steps || []) {
+    if (s.state === 'pending') left += s.expected;
+    else if (s.state === 'running') {
+      const el = now - s.started;
+      left += s.frac > 0.05 ? Math.max(0, el * (1 - s.frac) / s.frac) : Math.max(s.expected - el, s.expected * 0.1);
+    }
+  }
+  const elapsed = Math.max(0, now - t0);
+  return { frac: elapsed / Math.max(1, elapsed + left), left, elapsed };
+}
+
+function drawProgress() {
+  const st = EX.st; if (!st) return;
+  const waiting = st.state === 'waiting';
+  const e = estimate(st);
+  const steps = (st.steps || []).map(s => {
+    const ic = { ok: '✓', running: '●', failed: '✗', pending: '○' }[s.state] || '○';
+    const t = s.state === 'ok' || s.state === 'failed' ? fmtDur(s.ended - s.started)
+            : s.state === 'running' ? (s.frac > 0 ? Math.round(100 * s.frac) + '%' : '…') : '~' + fmtDur(s.expected);
+    return `<li class="${s.state}"><span class="ic">${ic}</span>${esc(s.label)}<span class="t">${t}</span></li>`;
+  }).join('');
+  const html = `<h2>Putting your decisions into the labels</h2>
+    ${waiting ? (rawJobsHtml(st) || `<div class="note">${esc(st.message || 'Waiting to start…')}</div>`) : ''}
+    <div class="bar ${waiting ? 'wait' : ''}"><div style="width:${(100 * e.frac).toFixed(1)}%"></div></div>
+    <div class="eta"><span>${waiting ? 'waiting' + (st.wait_started ? ' ' + fmtDur((st.now || Date.now() / 1000) - st.wait_started) : '') : `<b>${Math.floor(100 * e.frac)}%</b> · ${fmtDur(e.elapsed)} so far`}</span>
+      <span>${waiting ? '' : `about <b>${fmtDur(e.left)}</b> left`}</span></div>
+    <ul class="steps">${steps}</ul>
+    <p class="muted" style="margin-top:12px">You can close this page; the update keeps running and this panel comes back when you open the page again.</p>`;
+  if (EX.mode !== 'progress' || !$('dlg').querySelector('.bar')) exitShow(html, 'progress');
+  else $('dlg').innerHTML = html;
+}
+
+function exitProgress() {
+  EX.mode = 'progress'; EX.open = true; drawProgress();
+  clearInterval(EX.timer);
+  let n = 0;
+  EX.timer = setInterval(async () => {
+    if (n++ % 2 === 0) { try { await arStatus(); } catch (e) { return; } }
+    if (EX.st.active) drawProgress(); else { clearInterval(EX.timer); exitResult(); }
+  }, 1000);
+}
+
+function exitResult() {
+  const st = EX.st, R = st.result || {};
+  const pass = st.state === 'passed';
+  const W = R.without, Wi = R.with_;
+  const table = W && Wi ? `<table class="res"><tr><th>Your hidden answers (${W.n})</th><th>found</th><th>found and sure (no review)</th><th>wrong, not reviewed</th></tr>
+      <tr><td>without your decisions</td><td>${W.correct}</td><td>${W.sure}</td><td>${W.silent_wrong}</td></tr>
+      <tr><td>with your other decisions</td><td>${Wi.correct}</td><td>${Wi.sure}</td><td>${Wi.silent_wrong}</td></tr></table>` : '';
+  const sent = R.sent_back ? Object.values(R.sent_back).reduce((a, b) => a + b, 0) : 0;
+  const notes = [];
+  if (sent) notes.push(`<div class="note">${sent} of your decisions need another look (out of order or a retake conflict). They are at priority 1 on the page, with the reason.</div>`);
+  if ((R.applied_fails || []).length) notes.push(`<div class="note bad">Not applied: ${R.applied_fails.map(x => esc(x[0] + ' — ' + x[1])).join('<br>')}</div>`);
+  const rg = R.regress || {};
+  if ((rg.was_right_now_wrong || []).length) notes.push(`<div class="note bad">Found before, wrong now: ${rg.was_right_now_wrong.map(esc).join(', ')}</div>`);
+  if ((rg.newly_silent || []).length) notes.push(`<div class="note bad">Would now be labelled wrong without review: ${rg.newly_silent.map(esc).join(', ')}</div>`);
+  if ((R.not_used || []).length) notes.push(`<div class="note">Not used (clip gone or category changed): ${R.not_used.map(x => esc(x[0])).join(', ')}</div>`);
+  if (!pass && st.error) notes.push(`<div class="note bad"><code>${esc(st.error)}</code></div>`);
+  if (!pass && st.rejected) notes.push(`<p class="muted">Ask Claude to look at <code>work/after_review.log</code> and the new labels kept in <code>${esc(st.rejected)}</code>. If the changes are right, the new result is accepted with <code>check_decisions.py --accept</code>.</p>`);
+  const sp = st.spoken || {};
+  const spBlocked = Object.entries(sp.schools || {}).filter(([k, v]) => (v.blocked_by || []).length);
+  if (spBlocked.length) notes.push(`<div class="note bad">Spoken-word acceptance is stopped for ${spBlocked.map(([k]) => esc(k)).join(', ')}: your answer differs from the spoken word on ${spBlocked.map(([k, v]) => esc(v.blocked_by[0])).join('; ')}. Its clips are back in review.</div>`);
+  else if (sp.accepted) notes.push(`<div class="note">${sp.accepted} clips were accepted because the spoken word in the original agrees with the aligner (they left the queue).</div>`);
+  const mt = st.matcher || {};
+  if (mt.state === 'promoted' && mt.message) notes.push(`<div class="note">Pose matcher: ${esc(mt.message)} (${esc(mt.ended || '')}).</div>`);
+  else if (mt.state === 'failed') notes.push(`<div class="note">Pose matcher: the last learning cycle did not replace the one in use (${esc((mt.why || '').slice(0, 160))}). Nothing changed.</div>`);
+  else if (mt.state === 'interrupted') notes.push(`<div class="note">Pose matcher: the last learning cycle stopped before finishing (at ${esc(mt.step || 'start')}). Nothing changed; it will try again when the machine is free.</div>`);
+  else if (mt.state === 'running') notes.push(`<div class="note">Pose matcher: learning from your labels in the background (${esc(mt.step || '')}).</div>`);
+  if (st.manifest_warning) notes.push(`<div class="note bad">The labels passed, but the manifest was not updated: ${esc(st.manifest_warning)}</div>`);
+  if (st.git_warning) notes.push(`<div class="note bad">No git snapshot before this update: ${esc(st.git_warning)}</div>`);
+  if (pass && rg.baseline === false) notes.push(`<p class="muted">No saved baseline yet, so there was nothing to compare with.</p>`);
+  const took = st.ended && st.run_started ? fmtDur(st.ended - st.run_started) : '';
+  exitShow(`<h2>${st.state === 'interrupted' ? 'The last update was cut off' : 'Check finished'}${took ? ' <span class="muted">(' + took + ')</span>' : ''}</h2>
+    <div class="verdict ${pass ? 'pass' : 'fail'}">${pass ? '✓ All checks passed' : '✗ ' + esc(st.state === 'interrupted' ? 'Interrupted' : 'Check failed')}</div>
+    <p>${esc(st.message || '')}</p>${table}${notes.join('')}
+    <div class="btns"><button onclick="location.reload()">Back to reviewing</button>
+    <button class="primary" onclick="exitShutdown()">Close the review tool</button></div>`, 'result');
+}
+
+async function exitShutdown(skipped) {
+  if (skipped && !confirm('Close without putting your decisions into the labels? They are saved, and will be used the next time you click Exit.')) return;
+  try { await fetch('/api/shutdown', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (e) {}
+  document.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
+  exitShow(`<h2>The review tool is closed</h2><p>You can close this tab now. To start it again:</p>
+    <code class="cmd">cd ~/tsl-one-s-v2 && ~/miniconda3/envs/video_trim_gpu/bin/python review/serve.py</code>`, 'closed');
+}
+
+$('bexit').onclick = exitOpen;
+arStatus().then(st => { if (st.active) exitProgress(); }).catch(() => {});
+load();
+</script>
+</body>
+</html>
