@@ -201,15 +201,39 @@ school goes to review. Where automatic acceptance is allowed, a random 3% still 
 ## The learned matcher
 
 The pose matcher compares a sign with confirmed clips from other signers. The first version used dynamic time warping
-(DTW). A learned model replaced it as source C on 8 December 2026, after passing every gate:
+(DTW). A learned model replaced it as source C on 8 December 2026, after passing every gate.
+
+### How it works
+
+1. **Input.** MediaPipe Holistic gives body and hand points for every frame. Each frame becomes 88 numbers: the position
+   of both hands and the shape of both hands. Positions are centred on the shoulders and scaled by shoulder width, so
+   body size and camera distance matter less. The active part of the clip is resampled to 40 time steps.
+2. **Network.** A small temporal convolution network turns the 40 x 88 input into a "fingerprint" of 256 numbers. It has
+   one input layer, four residual blocks with dilation 1, 2, 4 and 8 (192 channels), then attention pooling and max
+   pooling over time.
+3. **Training.** The network learns to classify all glosses with a cosine classifier and a margin. Clips of the same gloss
+   get close fingerprints, whoever the signer is. During training, clips are randomly mirrored, trimmed, scaled and
+   given a little noise. The optimiser is AdamW, for 60 epochs.
+4. **Matching.** A clip is compared with clips of the same category from *other* signers by cosine distance. Its mirrored
+   version is compared too, for left-handed signers. The score of a gloss is the mean distance of its three nearest clips.
+
+The model in use was trained on 25,993 clips covering 1,985 glosses. Those labels come from review, version 1 and the
+aligner. Labels accepted because of the spoken word are never used for training, so the sound and the matcher stay
+independent. The pipeline runs the trained network in plain NumPy and does not need PyTorch.
+
+The speech, pose and face models (Whisper, MediaPipe and InsightFace) are used as published, with no training here.
+
+### Results
 
 | On signers not seen in training (n = 3,383) | Top-1 | Top-3 |
 |---|---|---|
 | DTW | 60.0% | 77.9% |
 | Learned matcher | 90.2% | 97.3% |
 
-These figures come from 5-fold cross-validation over signer groups, scored against confirmed labels only. Each candidate
-is the correct gloss among those of its category, so this is **not** a benchmark of open sign recognition.
+These figures come from 5-fold cross-validation over signer groups, scored against confirmed labels only. The
+matcher chooses only among the glosses of one category, so this is **not** a benchmark of open sign recognition.
+
+### Retraining
 
 The matcher retrains itself, but a new model is used only if it beats DTW, hurts no signer group, is not worse than the
 current model, passes a shuffled-label test and passes the full checks. The aligner stays on DTW so that the two remain
