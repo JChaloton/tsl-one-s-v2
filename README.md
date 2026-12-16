@@ -10,6 +10,7 @@ source and to the reason it got its label.
 ## Contents
 
 - [Goal](#goal)
+- [How it works in brief](#how-it-works-in-brief)
 - [The dataset in numbers](#the-dataset-in-numbers)
 - [How a sign gets its label](#how-a-sign-gets-its-label)
 - [Repository layout](#repository-layout)
@@ -30,6 +31,23 @@ everything that was recorded: about 30,000 signs across almost 2,000 glosses.
 At that size, labels cannot simply be numbered by their position in a recording. If one sign is skipped, repeated or
 merged with its neighbour, every later clip would get the wrong label. So in this pipeline **no label is ever assigned
 from position alone**, and every automatic step has a check that is tested.
+
+## How it works in brief
+
+In the recordings, each word is said aloud before it is signed. The sound tells which word it is, and the hand movement
+gives a separate check.
+
+1. **Listen.** Whisper, a ready-made speech model, finds each spoken word and matches it to the Thai gloss list.
+2. **Track.** MediaPipe, a ready-made pose model, turns every video frame into hand and body points.
+3. **Cut.** The sign after each spoken word becomes one clip, cut where the hands are at rest.
+4. **Compare.** A small neural network trained in this project turns each sign into a "fingerprint" of 256 numbers and
+   compares it with other signers' clips. On signers it had not seen, the right gloss came first 90% of the time,
+   choosing within one category.
+5. **Decide.** A label is accepted automatically only when independent sources agree. Everything else goes to a person.
+6. **Learn.** The reviewer's answers become trusted examples, and the network is retrained. A new version is used only
+   if it passes every test.
+
+Clips that were already cut have no sound. An aligner labels them from how each sign looks and the known word order.
 
 ## The dataset in numbers
 
